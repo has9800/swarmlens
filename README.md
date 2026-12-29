@@ -13,7 +13,9 @@ When a group of AI agents does something unexpected or harmful, SwarmLens should
 
 The evidence may point to several agents, a shared input, or no clear source. SwarmLens should report that uncertainty. A message arriving before an error is a clue. Replaying the same situation with one change helps us test whether the message mattered.
 
-**Start with [the offline experiment](examples/relay10k/trial.html).** Download the file and open it in a browser. Select **Locate source** to jump to the earliest activation shift. Follow the two recipients in the agent inspector. Use **Compare patch** to see the observed and intervened runs and the controls.
+**[Try the interactive demo](https://has9800.github.io/swarmlens/)** · [Download the offline version](https://raw.githubusercontent.com/has9800/swarmlens/main/examples/relay10k/trial.html)
+
+Explore the recorded 10,000-agent experiment in your browser. Select **Locate source** to find the first agent that changed. Follow its messages to the next two agents, then select **Compare patch** to see what happened when we changed the sender’s calculation.
 
 [Two-GPU NCCL test](GPU_TEST.md) · [Proposed language experiment on one GPU](NEXT_EXPERIMENT.md) · [CPU check with 32 agents at a time](validation/batch-size.json)
 
