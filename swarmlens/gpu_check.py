@@ -12,6 +12,7 @@ import torch.distributed as dist
 
 from . import relay
 from .distributed import aggregate, exchange, workers
+from .live import RoundWriter
 from .store import TraceSession, manifest, read_json, read_round, write_json
 from .triage import Ranking, rank_groups
 
@@ -127,7 +128,7 @@ def synchronize(w):
         torch.cuda.synchronize(w.device)
 
 
-def recorded(root, m, w):
+def recorded(root, m, w, viewer=None):
     """Feed real recorded model measurements into the production distributed functions."""
     ids = w.ids(AGENTS)
     index = np.arange(w.rank, AGENTS, w.world)
@@ -188,11 +189,27 @@ def recorded(root, m, w):
                 compute_exchange_ms=ms,
             )
         )
+        if viewer is not None:
+            # Report only after timing the collectives and checking the results.
+            viewer.log(
+                full,
+                rounds=ROUNDS,
+                phase="Recorded measurements",
+                relay=True,
+                metrics={
+                    "Workers": w.world,
+                    "Cross-worker messages": remote,
+                    "Top group": ranking.group,
+                    "Top agent": ranking.agent,
+                    "Largest statistics error": f"{max(errors.values()):.2e}",
+                    "Exchange on worker 0": f"{ms:.2f} ms",
+                },
+            )
         previous, prev_np = population, full
     return results
 
 
-def live(out, m, w):
+def live(out, m, w, viewer=None):
     """Optional second run with fresh model computation and the real trace writer."""
     model = relay.load_model(w.device)
     require(next(model.parameters()).device == torch.device(w.device), "Model device mismatch")
@@ -200,6 +217,7 @@ def live(out, m, w):
         out,
         model,
         worker=w,
+        viewer=viewer,
         model_id=m["model_id"],
         agents=AGENTS,
         rounds=ROUNDS,
@@ -283,7 +301,7 @@ def runtime_identity(w):
     return identity
 
 
-def run(root, out, backend, count, use_live):
+def run(root, out, backend, count, use_live, progress=None):
     torch.set_num_threads(1)
     m = manifest(root)
     require(
@@ -296,9 +314,10 @@ def run(root, out, backend, count, use_live):
         identity = runtime_identity(base)
         w = MeasuredWorker(base)
         uneven = uneven_case(w)
-        frames = recorded(root, m, w)
+        viewer = RoundWriter(progress) if progress and w.rank == 0 else None
+        frames = recorded(root, m, w, viewer)
         if use_live:
-            live(out / "live", m, w)
+            live(out / "live", m, w, viewer)
         synchronize(w)
         if backend == "nccl":
             identity["peak_allocated_bytes"] = torch.cuda.max_memory_allocated(w.device)
@@ -323,5 +342,6 @@ if __name__ == "__main__":
     parser.add_argument("--backend", choices=["nccl", "mpi"], required=True)
     parser.add_argument("--count", type=int, required=True)
     parser.add_argument("--live", action="store_true")
+    parser.add_argument("--progress", type=Path)
     args = parser.parse_args()
-    run(args.source, args.out, args.backend, args.count, args.live)
+    run(args.source, args.out, args.backend, args.count, args.live, args.progress)

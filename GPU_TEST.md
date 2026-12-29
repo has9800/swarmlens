@@ -16,6 +16,20 @@ For an extracted copy, run `python gpu_test.py` instead. The launcher starts one
 
 **Watch the rental clock.** Check the combined rate for both cards and the provider's minimum charges before starting. Set a provider spending limit or shutdown timer if available. The launcher limits the worker job to 300 seconds by default. That timer only stops the processes it started. Save the report and stop the rental as soon as you finish, even on a failure.
 
+## Watch the test
+
+Run `python gpu_test.py --viewer` to open one local tab for all workers. Choose a round to inspect message counts, the highest-ranked group and agent, and the difference from the reference statistics. Updates come from worker 0 after each timed calculation. Only the launcher can mark the test as passed after checking every worker. The viewer adds a little work outside the measured interval.
+
+Add `--live` to run the model again as a second phase. The phase menu separates recorded measurements from fresh model outputs. To try both phases on a CPU with MPI and the project dependencies installed, run `python gpu_test.py --cpu-rehearsal --live --viewer`.
+
+On a rented machine with SSH access, forward a local port before starting the test. Replace `user@host` with your SSH destination.
+
+```bash
+ssh -L 8765:127.0.0.1:8765 user@host
+```
+
+In that remote shell, run `python gpu_test.py --viewer --no-browser --viewer-port 8765`. Open the printed link in your own browser while the job runs. Keep the URL private. The server listens only on the remote machine's loopback address and stops when the run ends. A successful run saves `viewer.html` beside `result.json` for offline use.
+
 ## Read the result
 
 The command prints the location of `runs/nccl-<time>/result.json`. Save it with `workers.log` and the two `worker-*.json` files. Use a new output directory for every run.

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>SwarmLens · Run viewer</title>
+<style>__TRIAL_STYLE__
+header .frame {padding-block: 12px; gap: 14px}
+#status {color: #315279; overflow-wrap: anywhere}
+#meta {min-height: 22px}
+#waiting {padding: 38px 25px}
+#metrics {display: flex; flex-wrap: wrap; gap: 20px 44px; margin-top: 16px}
+#metrics dt {font-size: 14px; color: var(--muted)}
+#metrics dd {margin: 2px 0 0; font-size: 20px; font-weight: 535}
+.agentLink {color: var(--blue)}
+.agentLink:hover {text-decoration: underline}
+#flow.bars {gap: 6px}
+.bars .round::before {content: ""; background: var(--mint); width: 60%; height: var(--height);
+  position: absolute; bottom: 28px; border-radius: 4px}
+#groups, #tiles {display: grid; gap: 5px; grid-template-columns: repeat(10,1fr); padding: 4px;
+  margin: 20px 0; max-width: 340px; max-height: 340px; overflow-y: auto}
+#tiles button {aspect-ratio: 1; border-radius: 4px; font-size: 12px; font-weight: 550; background: #edf1f7}
+#tiles button.on {background: #acf0dc; color: #064336}
+#tiles button[aria-pressed="true"] {outline: 2px solid var(--blue); outline-offset: 1px}
+.liveGrid {display: grid; gap: 16px; margin: 16px 0 32px; grid-template-columns: repeat(3, minmax(0,1fr))}
+.liveGrid .panel {min-width: 0}
+#history {display: flex; flex-wrap: wrap; gap: 5px; margin: 18px 0}
+#history button {background: #eef3f9; padding: 7px 10px; border-radius: 5px}
+#history button[aria-pressed="true"] {color: white; background: var(--blue)}
+#agentTitle {margin-top: 24px; font-size: 22px}
+#find {width: 150px}
+#find input {width: 86px}
+#actions {display: flex; flex-wrap: wrap; gap: 10px}
+#follow {min-width: 102px}
+@media (max-width: 1020px) {
+  .liveGrid {grid-template-columns: repeat(2, minmax(0,1fr))}
+  .liveGrid .panel:last-child {grid-column: 1/-1}
+}
+@media (max-width: 665px) {
+  .liveGrid {grid-template-columns: 1fr}
+  .liveGrid .panel {padding: 16px}
+  .summary > div:last-child {grid-column: 1/-1}
+  #groups, #tiles {gap: 4px}
+  #status {font-size: 14px}
+}
+</style>
+</head>
+<body>
+<header><div class="frame">
+<div class="logo"><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><g transform="rotate(-25 18 18)" fill="#2b55d5"><rect x="4" y="11" width="7" height="14" rx="3.5"/><rect x="14.5" y="2" width="7" height="32" rx="3.5"/><rect x="25" y="11" width="7" height="14" rx="3.5"/></g></svg>SwarmLens</div>
+<span class="spacer"></span><span id="status" role="status"></span>
+</div></header>
+<main class="frame">
+<div class="intro">
+  <div><h1 id="title"></h1><p id="meta"></p></div>
+  <div class="row">
+    <select id="phase" class="btn" aria-label="Test phase" hidden></select>
+    <button class="btn" id="follow" hidden>Follow latest</button>
+    <button class="btn main" id="report" hidden>Open full report →</button>
+  </div>
+</div>
+<div id="waiting" class="panel">Waiting for the first round…</div>
+<div id="dashboard" hidden>
+  <section class="hero">
+    <div class="map">
+      <div class="bar"><h2 id="mapTitle">Message flow</h2><span class="legend" id="legend"><span><i class="dot"></i>Signal</span><span><i class="dot off"></i>Quiet</span></span></div>
+      <div class="map-scroll"><div id="flow" role="group" aria-label="Choose a completed round"></div></div>
+      <div class="map-foot bar"><span id="graphLabel"></span><span id="progress"></span></div>
+    </div>
+    <div class="summary">
+      <div class="bar"><h2 id="roundTitle"></h2><div class="row"><button class="square" id="prev" aria-label="Previous round">‹</button><button class="square" id="next" aria-label="Next round">›</button></div></div>
+      <div><span class="big" id="active"></span><span id="rate"></span><div class="sub" id="count"></div></div>
+      <div class="series">Agents <strong id="population"></strong></div>
+      <div class="series">Decisions so far <strong id="decisions"></strong></div>
+    </div>
+  </section>
+  <dl class="panel" id="metrics"></dl>
+  <div class="liveGrid">
+    <section class="panel"><h2>Groups</h2><p class="sub" id="key"></p>
+      <div id="groups" role="group" aria-label="Select a group"></div><p id="groupName"></p>
+    </section>
+    <section class="panel"><h2>Agents</h2><p class="sub" id="range"></p>
+      <div id="tiles" role="group" aria-label="Select an agent"></div><p class="sub">Each square shows the last two digits of an agent ID.</p>
+    </section>
+    <section class="panel">
+      <div class="bar"><h2>Inspect</h2><form class="search" id="find"><input id="agentId" placeholder="Agent ID" aria-label="Agent ID" inputmode="numeric" required><button>Go</button></form></div>
+      <small class="warn" id="error" role="status"></small>
+      <h3 id="agentTitle"></h3><p class="sub">Outputs by round</p><div id="history"></div>
+      <div id="actions"></div>
+    </section>
+  </div>
+</div>
+</main>
+<script type="application/json" id="record">__PAYLOAD__</script>
+<script>__TRIAL_SCRIPT__</script>
+</body></html>

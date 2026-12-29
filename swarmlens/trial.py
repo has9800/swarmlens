@@ -6,7 +6,6 @@ or `--trace RUN` to analyze an existing complete relay recording.
 
 import argparse
 import base64
-import json
 import math
 import os
 from pathlib import Path
@@ -17,7 +16,9 @@ import torch
 from . import relay
 from .analysis import report
 from .backends import TransformerLensBackend
+from .dashboard import inline_json, relay_template
 from .intervention import replay_branch, screen
+from .live import viewer_for, viewer_options
 from .replay import replay
 from .store import TraceSession, manifest, read_round, span, write_json
 
@@ -95,11 +96,8 @@ def compact(root, meta, table):
 
 
 def write_html(path, data):
-    template = (Path(__file__).parent / "assets" / "trial.html").read_text(encoding="utf8")
-    for marker, ext in (("__TRIAL_STYLE__", "css"), ("__TRIAL_SCRIPT__", "js")):
-        text = (Path(__file__).parent / "assets" / f"trial.{ext}").read_text(encoding="utf8")
-        template = template.replace(marker, text)
-    blob = json.dumps(data, allow_nan=False, separators=(",", ":")).replace("<", r"\u003c")
+    template = relay_template("trial")
+    blob = inline_json(data)
     if template.count("__PAYLOAD__") != 1:
         raise RuntimeError("Invalid explorer template")
     temp = path.with_suffix(".part")
@@ -171,7 +169,7 @@ def analyze(root, group_size=100, layer=1, head=1, export=True):
     return result
 
 
-def record(root, n, steps, pulse, batch_size, raw_mb):
+def record(root, n, steps, pulse, batch_size, raw_mb, *, viewer=None):
     if (
         n < 2
         or steps < 3
@@ -188,6 +186,7 @@ def record(root, n, steps, pulse, batch_size, raw_mb):
         root,
         model,
         model_id="relay-" + relay.fingerprint(),
+        viewer=viewer,
         agents=n,
         rounds=steps,
         batch_size=batch_size,
@@ -218,17 +217,25 @@ def main(argv=None):
     parser.add_argument("--group-size", type=int, default=100)
     parser.add_argument("--layer", type=int, choices=range(2), default=1)
     parser.add_argument("--head", type=int, choices=range(4), default=1)
+    viewer_options(parser)
     args = parser.parse_args(argv)
     root = args.trace or args.out
     torch.set_num_threads(1)
     try:
         if args.group_size < 1:
             raise ValueError("Group size must be positive")
-        if args.out:
-            source = min(args.agents - 1, 1701) if args.pulse is None else args.pulse
-            record(root, args.agents, args.rounds, source, args.batch_size, args.raw_mb)
-        r = analyze(root, args.group_size, args.layer, args.head)
-    except (ValueError, FileNotFoundError, FileExistsError) as exc:
+        with viewer_for(args, "Signal propagation") as view:
+            if args.out:
+                source = min(args.agents - 1, 1701) if args.pulse is None else args.pulse
+                record(
+                    root, args.agents, args.rounds, source, args.batch_size, args.raw_mb, viewer=view
+                )
+            if view:
+                view.status = "Checking the trace and replaying the intervention"
+            r = analyze(root, args.group_size, args.layer, args.head)
+            if view:
+                view.show_report(root / "trial.html")
+    except (ValueError, OSError) as exc:
         parser.error(str(exc))
     print(r["detected"]["span"], "→", r["trajectory"][-1])
     print(root / "trial.html")

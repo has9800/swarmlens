@@ -15,7 +15,7 @@
 body {
   margin: 0;
   font:
-    14px/1.45 Inter,
+    400 15px/1.45 "Source Sans 3",
     "Liberation Sans",
     -apple-system,
     BlinkMacSystemFont,
@@ -35,15 +35,18 @@ p {
 }
 h1 {
   font-size: clamp(26px, 3vw, 34px);
-  letter-spacing: -1.3px;
+  letter-spacing: -0.025em;
+  font-weight: 525;
   line-height: 1.15;
 }
 h2 {
+  font-weight: 585;
   font-size: 19px;
-  letter-spacing: -0.55px;
+  letter-spacing: -0.01em;
   line-height: 1.3;
 }
 h3 {
+  font-weight: 590;
   font-size: 14px;
   line-height: 1.45;
   letter-spacing: -0.2px;
@@ -152,8 +155,8 @@ footer,
 }
 .brand {
   font-size: 21px;
-  font-weight: 730;
-  letter-spacing: -0.85px;
+  font-weight: 615;
+  letter-spacing: -0.02em;
   gap: 10px;
 }
 .divider {
@@ -254,7 +257,7 @@ footer {
 .count strong {
   font-size: 38px;
   font-weight: 600;
-  letter-spacing: -1.6px;
+  letter-spacing: -0.02em;
   margin-right: 4px;
   line-height: 1.45;
 }

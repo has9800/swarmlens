@@ -102,10 +102,12 @@ class TraceSession:
         probe_heads=False,
         experiment=None,
         rank_group_size=None,
+        viewer=None,
     ):
         worker = worker or Worker()
         if agents < worker.world or rounds < 1 or raw_bytes < 0 or batch_size < 1 or not model_id:
             raise ValueError("Invalid session settings. Every rank needs at least one agent.")
+        self.viewer = viewer if worker.rank == 0 else None
         self.worker = worker
         self.adapter = TransformerLensBackend(model, layers)
         self.root = Path(root)
@@ -208,6 +210,21 @@ class TraceSession:
             )
         )
         self.step_no = r
+        if self.viewer is not None:
+            metrics = {
+                "Workers": w.world,
+                "Layers traced": len(m["layers"]),
+                "Round time on worker 0": f"{self.stats[-1]['elapsed_seconds'] * 1000:.1f} ms",
+            }
+            if "ranking" in extra:
+                metrics.update({"Top group": winner.group, "Top agent": winner.agent})
+            self.viewer.log(
+                outputs.detach().cpu().numpy(),
+                rounds=m["rounds"],
+                phase="Model run",
+                relay=m["experiment"]["kind"] == "relay",
+                metrics=metrics,
+            )
         return outputs
 
     def finish(self):

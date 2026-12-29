@@ -5,6 +5,8 @@ import json
 import sys
 from pathlib import Path
 
+from .live import viewer_for, viewer_options
+
 
 def run(args):
     import torch
@@ -22,7 +24,10 @@ def run(args):
         )
     if args.out.exists():
         raise ValueError(f"Choose a fresh output directory. {args.out} already exists")
-    with workers(args.backend, args.device) as w:
+    with (
+        workers(args.backend, args.device) as w,
+        viewer_for(args, "Signal propagation", primary=w.rank == 0) as view,
+    ):
         model = load_model(w.device)
         session = TraceSession(
             args.out,
@@ -31,6 +36,7 @@ def run(args):
             agents=n,
             rounds=args.rounds,
             worker=w,
+            viewer=view,
             layers=args.layers,
             batch_size=args.batch_size,
             raw_bytes=int(args.raw_mb * 1024**2),
@@ -44,10 +50,14 @@ def run(args):
             if w.rank == 0:
                 print(f"round {r}: {int(prev.sum().item())}/{n} active", flush=True)
         session.finish()
-    if w.rank == 0:
-        from .analysis import report
+        if w.rank == 0:
+            from .analysis import report
 
-        report(args.out, render=not args.no_html)
+            if view:
+                view.status = "Checking the trace"
+            report(args.out, render=not args.no_html)
+            if view and not args.no_html:
+                view.show_report(args.out / "explorer.html")
 
 
 def doctor():
@@ -89,6 +99,7 @@ def main(argv=None):
     r.add_argument("--backend", choices=("auto", "nccl", "gloo", "mpi"), default="auto")
     r.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto")
     r.add_argument("--no-html", action="store_true", help="Skip HTML export for large runs")
+    viewer_options(r)
     r.add_argument("--threads", type=int, default=1)
     for name in ("inspect", "replay", "verify", "report"):
         cmd = sub.add_parser(name)
@@ -145,7 +156,7 @@ def main(argv=None):
                     indent=2,
                 )
             )
-    except (ValueError, RuntimeError, FileExistsError, FileNotFoundError) as exc:
+    except (ValueError, RuntimeError, OSError) as exc:
         p.error(str(exc))
 
 

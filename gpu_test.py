@@ -12,6 +12,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from time import monotonic
 
+from swarmlens.live import viewer_for, viewer_options
+
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "examples" / "relay10k"
 
@@ -230,7 +232,10 @@ def main(argv=None):
     p.add_argument("--workers", type=int, default=2, help="One worker per GPU, default 2")
     p.add_argument("--timeout", type=int, default=300, help="Seconds allowed for the worker job")
     p.add_argument("--out", type=Path, help="New output folder, default runs/<backend>-<time>")
+    viewer_options(p)
     args = p.parse_args(argv)
+    if args.viewer and args.check:
+        p.error("--check only checks prerequisites. Use --viewer with a test run.")
     if args.timeout <= 0:
         p.error("Timeout must be positive")
     backend = "mpi" if args.cpu_rehearsal else "nccl"
@@ -260,20 +265,29 @@ def main(argv=None):
         print(f"Starting {backend.upper()} on {args.workers} workers. Output: {out}", flush=True)
         result["status"] = "FAILED"
         code = 1
-        launch(command(backend, args.workers, out, args.live), args.timeout, out / "workers.log")
-        reports = [json.loads((out / f"worker-{i}.json").read_text()) for i in range(args.workers)]
-        result.update(summarize(reports, backend, args.workers, args.live))
-        if args.live:
-            from swarmlens.gpu_check import validate_live
+        title = "CPU rehearsal · MPI" if backend == "mpi" else "GPU communication · NCCL"
+        with viewer_for(args, title, save=out / "viewer.html") as view:
+            cmd = command(backend, args.workers, out, args.live)
+            if view:
+                cmd.extend(["--progress", str(view.writer.directory)])
+            launch(cmd, args.timeout, out / "workers.log")
+            if view:
+                view.status = "Checking all workers"
+            reports = [json.loads((out / f"worker-{i}.json").read_text()) for i in range(args.workers)]
+            result.update(summarize(reports, backend, args.workers, args.live))
+            if args.live:
+                from swarmlens.gpu_check import validate_live
 
-            check = validate_live(out / "live", SOURCE)
-            ensure(
-                check["backend"] == backend
-                and check["workers"] == args.workers
-                and check["identical_outputs"] == result["decisions_checked"],
-                "Live verification incomplete",
-            )
-            result["live_check"] = check
+                check = validate_live(out / "live", SOURCE)
+                ensure(
+                    check["backend"] == backend
+                    and check["workers"] == args.workers
+                    and check["identical_outputs"] == result["decisions_checked"],
+                    "Live verification incomplete",
+                )
+                result["live_check"] = check
+            if view:
+                view.success = "CPU rehearsal passed" if backend == "mpi" else "NCCL passed"
         result.update(
             status="NCCL_PASS" if backend == "nccl" else "CPU_REHEARSAL_PASS",
             nccl_verified=backend == "nccl",

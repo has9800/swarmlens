@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "swarmlens-mvp"
-version = "0.3.0"
+version = "0.4.0"
 description = "White-box activation tracing and triage for interacting transformer agents"
 requires-python = ">=3.10,<3.13"
 dependencies = [
@@ -22,7 +22,7 @@ swarmlens-trial = "swarmlens.trial:main"
 [tool.setuptools]
 packages = ["swarmlens", "swarmlens.assets"]
 [tool.setuptools.package-data]
-"swarmlens.assets" = ["*.css", "*.js", "*.html", "*.safetensors"]
+"swarmlens.assets" = ["*.css", "*.js", "*.html", "*.safetensors", "*.woff2", "*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

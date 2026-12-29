@@ -76,6 +76,39 @@ swarmlens replay examples/relay10k --round 2 --agent 1701 --layer 0 --feature 3 
 
 The generic `replay --head` command ablates a head at all positions in one forward pass. The paired trial uses a matched donor at the last position and propagates the result. These are different interventions.
 
+## Watch a run live
+
+After installation, add `--viewer` to open a browser tab as the experiment starts.
+
+```bash
+swarmlens-trial --out runs/watch-01 --viewer
+```
+
+Watch the message map fill in as each round finishes. Select an earlier round, search for an agent ID, or follow a message to its recipient. **Follow latest** catches up without stopping the experiment. The live groups show how many agents are sending a signal. Once the checks and replay finish, the full report opens in the same tab with the measured activation changes and intervention comparison. If you paused on a round, choose **Open full report** when you're ready.
+
+| Command | Saved interactive report |
+| --- | --- |
+| `swarmlens-trial --out runs/trial-01 --viewer` | `runs/trial-01/trial.html` |
+| `swarmlens run --out runs/small-01 --viewer` | `runs/small-01/explorer.html` |
+| `python gpu_test.py --out runs/gpu-01 --viewer` | `runs/gpu-01/viewer.html` |
+
+The viewer uses a temporary address on your machine. It prints the link in the terminal and closes the server when the run ends. Reopen the saved HTML file anytime. No sign-in or upload is needed. The [Source Sans 3](https://fonts.google.com/specimen/Source+Sans+3) font is included in each report under the [SIL Open Font License](swarmlens/assets/OFL.txt). Skip `--viewer` to keep the usual terminal workflow. With `swarmlens run --no-html --viewer`, you can watch the run without saving an HTML report.
+
+### From a Python test
+
+Pass `viewer=view` to your `TraceSession` inside a `with LiveViewer() as view:` block. Each call to `session.step(...)` sends the collected outputs automatically. For a test without a trace session, you can send the output IDs yourself.
+
+```python
+from swarmlens import LiveViewer
+
+rounds = [[4, 4, 7], [7, 4, 7], [7, 7, 7]]
+with LiveViewer(save="runs/my-test-01.html") as view:
+    for outputs in rounds:
+        view.log(outputs, rounds=len(rounds), metrics={"Agents choosing 7": outputs.count(7)})
+```
+
+Use a fresh save path. Keep the agent order fixed across rounds. Custom outputs show a count of distinct choices and each agent's history. The message map uses the bundled relay's specific routing rule. For distributed Python code, create the viewer only on worker 0.
+
 ## Trace another model
 
 [The adapter example](examples/custom.py) records an existing TransformerLens model, uses the first round's outputs in the next round, and verifies a custom replay. Run it with `python examples/custom.py`. Supply a stable model revision ID and keep its exact weights for replay. Your orchestration code owns the conversation, routing, tokenization, and sampling settings. The recorder keeps the exact token IDs presented to the model, model ID, layer selection, rank, parent IDs and outputs. Preserve external tool state and any omitted history separately.
@@ -110,8 +143,10 @@ Can SwarmLens combine each GPU's measurements and use the result to find the age
 python gpu_test.py
 ```
 
+Add `--viewer` for a live view of the communication test. For a rented machine, see [how to watch over SSH](GPU_TEST.md#watch-the-test).
+
 A successful hardware run prints `NCCL_PASS`. The included [two-worker rehearsal](validation/recorded-2cpu.json) and [three-worker live rehearsal](validation/live-3cpu.json) used CPUs and MPI. Hardware verification is still pending. Gloo also remains unverified in this environment.
 
 ## Optional browser check
 
-With Playwright for Python and its Chromium browser installed, run `python tools/browser_check.py` from the project root. Set `CHROMIUM` to an existing Chromium executable if needed. This checks the supplied trial offline at widths of 320, 390, 820 and 1,380 pixels, including source selection, recipient navigation, layer and head controls, marker comparisons, and JSON export. Screenshots are written under `runs/browser-check`.
+With Playwright for Python and its Chromium browser installed, run `python tools/browser_check.py` from the project root. Set `CHROMIUM` to an existing Chromium executable if needed. This checks the supplied trial offline at widths of 320, 390, 820 and 1,380 pixels, including source selection, recipient navigation, layer and head controls, marker comparisons, and JSON export. Screenshots are written under `runs/browser-check`. Run `python tools/live_browser_check.py` to check live updates, past-round selection, following the latest round and opening the finished report.

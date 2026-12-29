@@ -1,3 +1,6 @@
 """White-box observability for interacting agents."""
 
-__version__ = "0.3.0"
+from .live import LiveViewer
+
+__all__ = ["LiveViewer"]
+__version__ = "0.4.0"

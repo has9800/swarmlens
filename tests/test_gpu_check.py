@@ -161,7 +161,21 @@ def test_mpi_rehearsal_e2e(tmp_path):
 @pytest.mark.skipif(os.getenv("SWARMLENS_TEST_MPI") != "1", reason="Opt in to three local MPI workers")
 def test_live_rehearsal_uneven_e2e(tmp_path):
     out = tmp_path / "live"
-    assert launcher.main(["--cpu-rehearsal", "--workers", "3", "--live", "--out", str(out)]) == 0
+    args = [
+        "--cpu-rehearsal",
+        "--workers",
+        "3",
+        "--live",
+        "--viewer",
+        "--no-browser",
+        "--out",
+        str(out),
+    ]
+    assert launcher.main(args) == 0
+    page = (out / "viewer.html").read_text(encoding="utf8")
+    assert "CPU rehearsal passed" in page
+    assert page.count('"phase":"Recorded measurements"') == 16
+    assert page.count('"phase":"Model run"') == 16
     doc = json.loads((out / "result.json").read_text())
     assert doc["cross_worker_messages"] == 200010
     assert doc["live_check"]["identical_outputs"] == 160000

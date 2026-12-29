@@ -19,9 +19,13 @@ with sync_playwright() as p:
         page = b.new_page(viewport={"width": width, "height": 900}, offline=True)
         page.set_default_timeout(3500)
         errors = []
-        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("pageerror", lambda e, log=errors: log.append(str(e)))
         page.goto(url)
-        page.wait_for_timeout(180)
+        assert page.evaluate("""async () => {
+            await document.fonts.ready;
+            return [...document.fonts].some(f => f.family.includes('Source Sans 3') && f.status === 'loaded');
+        }""")
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         print(
             width,
             "Overflow",
