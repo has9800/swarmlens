@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "model_id": "relay-b2d23f80268504e4402469f1648cc95ccf5d7da87c7aa40542d3645ddff9aba4",
+  "agents": 10000,
+  "rounds": 16,
+  "world": 1,
+  "backend": "local",
+  "device": "cpu",
+  "layers": [
+    0,
+    1
+  ],
+  "heads": 4,
+  "width": 32,
+  "head_width": 8,
+  "probe_heads": false,
+  "batch_size": 512,
+  "raw_byte_limit_per_rank": 1048576,
+  "experiment": {
+    "kind": "relay",
+    "pulse": 1701,
+    "pulse_round": 2
+  },
+  "versions": {
+    "torch": "2.8.0+cpu",
+    "transformer-lens": "2.16.1",
+    "numpy": "1.26.4",
+    "transformers": "4.57.6"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "batch_sizes": [
+    512,
+    32
+  ],
+  "same_decisions": 160000,
+  "same_message_routes": 300000,
+  "max_absolute_difference": {
+    "heads": 0.0,
+    "residual": 0.0,
+    "score": 0.0
+  },
+  "source": {
+    "round": 2,
+    "agent": 1701,
+    "span": "R02-A01701",
+    "group": 17,
+    "group_size": 100,
+    "group_mean": 0.31316578536831147,
+    "distance": 31.316578536831145,
+    "count_above_noise": 1
+  },
+  "checks": {
+    "agents": 10000,
+    "rounds": 16,
+    "spans": 160000,
+    "links": 300000,
+    "retained": 0,
+    "record_seconds": 9.006983935999415,
+    "max_moment_error": 2.753353101070388e-13,
+    "workers": 1,
+    "backend": "local",
+    "relay_checked": true,
+    "probe_runs": 0
+  }
+}

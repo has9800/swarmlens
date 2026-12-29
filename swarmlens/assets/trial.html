@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>SwarmLens · Signal propagation</title>
+<style>__TRIAL_STYLE__</style>
+</head>
+<body>
+<header><div class="frame">
+<div class="logo"><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><g transform="rotate(-25 18 18)" fill="#2b55d5"><rect x="4" y="11" width="7" height="14" rx="3.5"/><rect x="14.5" y="2" width="7" height="32" rx="3.5"/><rect x="25" y="11" width="7" height="14" rx="3.5"/></g></svg>SwarmLens</div>
+<nav aria-label="Report views"><button data-page="explorer" aria-current="true">Explorer</button><button data-page="intervention">Intervention</button><button data-page="notes">Run notes</button></nav>
+<span class="spacer"></span><button class="btn" id="save"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7"><path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export JSON</button>
+</div></header>
+<main class="frame">
+<section id="explorer">
+<div class="intro"><div><h1>Signal propagation</h1><p id="meta"></p></div>
+<div class="row"><button class="btn" id="source"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" fill="none"><circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="2"/><path d="M10 0v4m0 12v4M0 10h4m12 0h4"/></svg>Locate source</button>
+<button class="btn main" id="compare">Compare patch <span aria-hidden="true">→</span></button></div></div>
+<div class="hero">
+<div class="map">
+  <div class="bar"><h2>Message flow</h2><div class="legend"><span><i class="dot"></i>Signal</span><span><i class="dot off"></i>Quiet</span></div></div>
+  <div class="map-scroll"><div id="flow" role="group" aria-label="Choose a round to inspect"></div></div>
+  <div class="map-foot bar"><span id="graphLabel"></span><button id="play"><span id="playIcon">▶</span><span id="playText">Play rounds</span></button></div>
+</div>
+<div class="summary">
+ <div class="bar"><h2 id="roundTitle" aria-live="polite"></h2><div class="row"><button class="square" id="prev" aria-label="Previous round">‹</button><button class="square" id="next" aria-label="Next round">›</button></div></div>
+ <div><span class="big" id="active"></span><span id="rate"></span><div class="sub">Agents sending a 1</div></div>
+ <svg viewBox="0 0 240 74" id="curve" role="img" aria-label="Number of agents sending a 1 in each round"></svg>
+ <div class="series"><span><i class="dot"></i>Observed</span><strong id="observed"></strong></div>
+ <div class="series"><span><i class="dot patched"></i>Patched</span><strong id="patched"></strong></div>
+</div>
+</div>
+<div class="grid">
+ <section class="panel">
+  <div class="bar"><h2>Cohorts</h2><span class="pill" id="groupCount"></span></div>
+  <p class="sub">Mean activation shift from round 1</p>
+  <div id="groups" role="group" aria-label="Select an agent cohort"></div>
+  <div class="scale"><span>0</span><i></i><span id="maxShift"></span></div>
+  <div class="summary-line"><div class="bar"><strong id="selectedGroup"></strong><span id="groupActivity" class="mono"></span></div>
+  <p class="sub" id="bounds"></p></div>
+  <div class="rule"><h3>First activation change</h3><p id="firstNote" class="sub" style="margin:6px 0 9px"></p>
+  <button class="btn" id="originLink">Inspect source →</button></div>
+ </section>
+ <section class="panel">
+  <div class="bar"><h2>Agents</h2><form class="search" id="find"><input id="agentId" type="text" inputmode="numeric" placeholder="Find by ID" aria-label="Find any agent by ID" required><button>Go</button></form></div>
+  <small class="warn" id="error" aria-live="polite"></small>
+  <div class="columns"><span>Agent ID</span><span>Shift ↓</span><span>Bit</span></div>
+  <div id="list" role="group" aria-label="Agents ranked by activation shift"></div>
+ </section>
+ <section class="panel inspect" id="inspect">
+  <div class="bar"><h2 id="selectedAgent"></h2><span class="pill" id="traceId"></span></div>
+  <p class="sub" id="raw"></p>
+  <div class="inner"><div>
+   <div class="trace" id="links"></div>
+   <div class="bar"><h3>Input tokens</h3><span class="sub" id="bits"></span></div>
+   <div class="rail"><div class="tokens" id="tokens"></div></div>
+   <div class="bar rule"><h3>Attention at readout</h3><div id="layers" class="seg"></div></div>
+   <div class="bar" style="margin-top:10px"><div class="seg" id="heads"></div><span class="stat" id="z"></span></div>
+   <div id="attention"></div>
+   <div class="tokens sub" style="font-size:11px"><span>Marker</span><span>Left</span><span>Right</span><span>Pulse</span><span>Read</span></div>
+  </div><div class="rule">
+   <div class="bar"><h3>Residual stream</h3><span class="sub">Final token</span></div>
+   <div id="dims" role="group" aria-label="Residual coordinates"></div><div class="stat" id="feature"></div>
+   <div class="sub" style="margin-top:10px">Distribution across all agents</div><div id="featureDist"></div>
+   <div class="stat" id="moments"></div>
+  </div></div>
+ </section>
+</div>
+</section>
+<section id="intervention" hidden>
+ <div class="intro"><div><h1>Sender intervention</h1><p id="patchSubtitle"></p></div><button class="btn" id="openSender">Inspect sender →</button></div>
+ <div class="hero">
+  <h2 id="impact"></h2><p id="explain"></p>
+  <div id="timebars" role="group" aria-label="Observed and patched outputs by round"></div>
+  <div class="legend"><span><i class="dot"></i>Observed</span><span><i class="dot patched"></i>Patched</span></div>
+ </div>
+ <div class="split">
+  <section class="panel prose"><h2>What changed at the sender?</h2><p id="patchText"></p>
+  <div id="patchTable"></div><p id="marginNote"></p><div class="rule"><h3>First recipients</h3><p id="recipients"></p></div></section>
+  <section class="panel prose"><h2>How sensitive is this result?</h2><p>Each cell counts the sender output flips across eight possible marker tokens. Choose a head to inspect its test results.</p><div id="patchheads" class="patchbuttons"></div><div id="patchdetails"></div></section>
+ </div>
+</section>
+<section id="notes" hidden>
+ <div class="intro"><div><h1>Run notes</h1><p>One-bit relay · controlled calibration experiment</p></div><button class="btn" id="back">Back to explorer →</button></div>
+ <div class="panel prose">
+  <div class="bar"><h2>How to read the trace</h2><span class="badge">Verified</span></div>
+  <p>Each logical agent runs the same small TransformerLens model. Its five input tokens encode an identity marker, two incoming bits, an external pulse and a readout token. It learned to emit 1 when any of the three bits is 1. The model was trained on all 64 input combinations. This is a calibration task with known answers.</p>
+  <p>Every round after the first, agent <i>i</i> sends to agents <i>2i</i> and <i>2i + 1</i>, with IDs wrapping at the swarm size. Each point on the map covers a range of agent IDs. A green point has at least one sender of 1. The paths show the actual routes carrying a 1, aggregated by sender and recipient range. Choose a round, cohort and agent to follow individual messages.</p>
+  <h2>Finding the source</h2><p id="locateNote"></p>
+  <p>An activation shift is the Euclidean distance between the agent’s final residual vectors, concatenated over both layers, and its own round 1 vectors. The cohort color shows the mean of those distances. The ranking uses activation data alone. A shift can be an ordinary response to a message. The noise threshold is 0.00003 in this calibration run.</p>
+  <h2>Close-up view</h2><p>Head values show the norm of the output before the attention output projection. The bars show the final token's attention over all five input positions. Blue residual coordinates are positive and orange coordinates are negative. The histogram shows the selected coordinate for the entire round. The darker bin contains the selected agent.</p>
+  <p id="verification"></p>
+  <h2>Scope</h2><p>These agents are batched instances of one small model. A controlled signal in this particular network can change every later message. This experiment does not measure misalignment or generalization to autonomous language agents. The patch was selected after screening the model. The marker sweep is descriptive.</p>
+  <h2>Run metadata</h2><div id="params"></div>
+ </div>
+</section>
+<footer class="bar"><span>SwarmLens · Offline relay experiment</span><button id="methods">How to read this trace ↗</button></footer>
+</main>
+<script type="application/json" id="record">__PAYLOAD__</script>
+<script>__TRIAL_SCRIPT__</script></body></html>
