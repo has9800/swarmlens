@@ -226,6 +226,15 @@ nav button[aria-current="true"]::after {
   font-weight: bold;
   color: var(--muted);
 }
+.relay-note {
+  margin: 12px 2px 0;
+  color: #455871;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.relay-note strong {
+  color: var(--ink);
+}
 .hero {
   background: var(--navy);
   color: white;
@@ -1141,6 +1150,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <div class="series"><span><i class="dot patched"></i>Patched</span><strong id="patched"></strong></div>
 </div>
 </div>
+<p class="relay-note"><strong>In this demo,</strong> each sender passes the 1 to two agents. That’s why the number of senders doubles at first. In real swarms, a message can spread unevenly or die out.</p>
 <div class="grid">
  <section class="panel">
   <div class="bar"><h2>Cohorts</h2><span class="pill" id="groupCount"></span></div>
@@ -1197,6 +1207,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div class="bar"><h2>How to read the trace</h2><span class="badge">Verified</span></div>
   <p>Each logical agent runs the same small TransformerLens model. Its five input tokens encode an identity marker, two incoming bits, an external pulse and a readout token. It learned to emit 1 when any of the three bits is 1. The model was trained on all 64 input combinations. This is a calibration task with known answers.</p>
   <p>Every round after the first, agent <i>i</i> sends to agents <i>2i</i> and <i>2i + 1</i>, with IDs wrapping at the swarm size. Each point on the map covers a range of agent IDs. A green point has at least one sender of 1. The paths show the actual routes carrying a 1, aggregated by sender and recipient range. Choose a round, cohort and agent to follow individual messages.</p>
+  <h2>Why the signal doubles</h2>
+  <p>We chose this relay to demonstrate how to trace a signal. Each sender passes a 1 to two recipients, and either incoming 1 is enough to trigger the next sender. While the recipients are all different, the sender count doubles each round. This is exponential growth. Once recipients overlap, the count is capped by the number of agents. In a real swarm, agents might ignore a message, change it or send it to different numbers of people or agents.</p>
   <h2>Finding the source</h2><p id="locateNote"></p>
   <p>An activation shift is the Euclidean distance between the agent’s final residual vectors, concatenated over both layers, and its own round 1 vectors. The cohort color shows the mean of those distances. The ranking uses activation data alone. A shift can be an ordinary response to a message. The noise threshold is 0.00003 in this calibration run.</p>
   <h2>Close-up view</h2><p>Head values show the norm of the output before the attention output projection. The bars show the final token's attention over all five input positions. Blue residual coordinates are positive and orange coordinates are negative. The histogram shows the selected coordinate for the entire round. The darker bin contains the selected agent.</p>
