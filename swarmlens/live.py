@@ -17,8 +17,9 @@ from .dashboard import inline_json, relay_template
 class RoundWriter:
     """Publish finished rounds atomically, including from a separate rank-zero process."""
 
-    def __init__(self, directory):
+    def __init__(self, directory, *, track_output=None):
         self.directory = Path(directory)
+        self.track_output = track_output
         self.count = 0
         self.phases = {}
 
@@ -27,20 +28,30 @@ class RoundWriter:
         import numpy as np
 
         values = np.asarray(outputs)
-        if values.ndim != 1 or not values.size or values.dtype.kind not in "biu" or rounds < 1:
-            raise ValueError("Expected a nonempty vector of output IDs and a positive round count")
-        if not isinstance(rounds, int) or not isinstance(phase, str) or not phase:
-            raise ValueError("Use a named phase with an integer round count")
+        if values.ndim != 1 or not values.size or values.dtype.kind not in "biu":
+            raise ValueError("Each round needs a list of integer output IDs, one per agent")
+        if type(rounds) is not int or rounds < 1 or not isinstance(phase, str) or not phase:
+            raise ValueError("Use a named phase and a positive integer round count")
         shape = (len(values), rounds, relay)
         expected, seen = self.phases.get(phase, (shape, 0))
-        if shape != expected or seen >= rounds:
-            raise ValueError("Keep agent and round counts fixed within each phase")
+        if shape != expected:
+            raise ValueError("Keep the same agents, round count and routing rule within each phase")
+        if seen >= rounds:
+            raise ValueError(f"Expected {rounds} rounds but received round {seen + 1}")
         frame = {"phase": phase, "agents": len(values), "rounds": rounds, "metrics": metrics or {}}
         if relay:
+            if self.track_output not in (None, 1):
+                raise ValueError("The relay map always tracks output 1")
             if not ((values == 0) | (values == 1)).all():
                 raise ValueError("Relay outputs must be binary")
             bits = np.packbits(values, bitorder="little")
             frame.update(bits=base64.b64encode(bits).decode("ascii"), observed=int(values.sum()))
+        elif self.track_output is not None:
+            frame.update(
+                values=values.tolist(),
+                tracked_output=self.track_output,
+                observed=int(np.count_nonzero(values == self.track_output)),
+            )
         else:
             frame.update(values=values.tolist(), observed=int(np.unique(values).size))
         target = self.directory / f"{self.count}.json"
@@ -100,7 +111,23 @@ class _Handler(BaseHTTPRequestHandler):
 class LiveViewer:
     """Open one browser tab for a run. No account, network service or background daemon."""
 
-    def __init__(self, *, open_browser=True, port=0, title="Swarm activity", save=None):
+    def __init__(
+        self,
+        *,
+        rounds: int | None = None,
+        track_output: int | None = None,
+        save=None,
+        title="Swarm activity",
+        open_browser=True,
+        port=0,
+    ):
+        """Set rounds once per experiment. track_output counts agents choosing that output ID."""
+        if rounds is not None and (type(rounds) is not int or rounds < 1):
+            raise ValueError("rounds must be a positive integer")
+        if track_output is not None and type(track_output) is not int:
+            raise ValueError("track_output must be an integer output ID")
+        self.rounds = rounds
+        self.track_output = track_output
         self.open_browser = open_browser
         self.port = port
         self.title = title
@@ -126,7 +153,7 @@ class LiveViewer:
         self.server.view = self
         self.url = f"http://127.0.0.1:{self.server.server_port}{self.prefix}"
         self.temp = TemporaryDirectory(prefix="swarmlens-view-")
-        self.writer = RoundWriter(self.temp.name)
+        self.writer = RoundWriter(self.temp.name, track_output=self.track_output)
         self.thread = threading.Thread(target=self.server.serve_forever, args=(0.05,), daemon=True)
         self.thread.start()
         print(f"SwarmLens viewer: {self.url}", file=sys.stderr, flush=True)
@@ -135,9 +162,32 @@ class LiveViewer:
             threading.Thread(target=webbrowser.open_new_tab, args=(self.url,), daemon=True).start()
         return self
 
-    def log(self, outputs, *, rounds, phase="Recording", relay=False, metrics=None):
-        """Log one output ID per agent in order. Only the bundled binary relay uses relay=True."""
-        self.writer.log(outputs, rounds=rounds, phase=phase, relay=relay, metrics=metrics)
+    def watch(self, outputs_by_round):
+        """Open the viewer and read one round at a time from a list or a running test."""
+        if self.rounds is None:
+            raise ValueError("Set the total first, for example LiveViewer(rounds=3)")
+        with self:
+            for outputs in outputs_by_round:
+                self.record_round(outputs)
+            if self.writer.count != self.rounds:
+                raise ValueError(f"Expected {self.rounds} rounds but received {self.writer.count}")
+
+    def record_round(self, outputs, *, metrics=None):
+        """Record one output per agent in the same order as the previous round."""
+        self.log(outputs, metrics=metrics)
+
+    def log(self, outputs, *, rounds=None, phase="Recording", relay=False, metrics=None):
+        """Log a round with optional phase and routing settings for multi-stage tests."""
+        if not hasattr(self, "writer") or self.finished.is_set():
+            raise RuntimeError(
+                "Use 'with LiveViewer(...) as viewer:' or call viewer.watch(outputs_by_round)"
+            )
+        if rounds is not None and self.rounds is not None and rounds != self.rounds:
+            raise ValueError(f"This viewer expects {self.rounds} rounds, got rounds={rounds}")
+        total = self.rounds if rounds is None else rounds
+        if total is None:
+            raise ValueError("Set the total first, for example LiveViewer(rounds=3)")
+        self.writer.log(outputs, rounds=total, phase=phase, relay=relay, metrics=metrics)
 
     def _html(self, data):
         return self.template.replace("__PAYLOAD__", inline_json(data)).encode()

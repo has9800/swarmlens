@@ -23,6 +23,8 @@ Explore the recorded 10,000-agent experiment in your browser. Select **Locate so
 
 In a simple message-passing game, one agent received a signal. By round 16 all 10,000 agents were passing it on. SwarmLens found the original sender by comparing what changed inside each agent, without using the signal’s starting location. We then changed one small part of that sender’s calculation and replayed what followed. In this example the signal went no further.
 
+**Why the signal doubles.** We gave each sender two recipients to make the spread easy to trace. The number of agents sending a 1 grew from 1 to 2, 4, 8 and so on. This early growth is exponential. Once recipients overlapped, the count went from 8,192 to the full 10,000. Real swarms may pass messages unevenly, change them or ignore them altogether.
+
 The result depended on the sender’s input. The same change stopped the sender in six of eight variations. All agents used the same small model trained to pass signals along. Whether the tool can find the cause of a mistake in a group exchanging sentences is still an open question.
 
 ## What the demo measures
@@ -96,18 +98,19 @@ The viewer uses a temporary address on your machine. It prints the link in the t
 
 ### From a Python test
 
-Pass `viewer=view` to your `TraceSession` inside a `with LiveViewer() as view:` block. Each call to `session.step(...)` sends the collected outputs automatically. For a test without a trace session, you can send the output IDs yourself.
+Each row holds one round of choices in agent order. Track how many agents choose 7.
 
 ```python
 from swarmlens import LiveViewer
 
-rounds = [[4, 4, 7], [7, 4, 7], [7, 7, 7]]
-with LiveViewer(save="runs/my-test-01.html") as view:
-    for outputs in rounds:
-        view.log(outputs, rounds=len(rounds), metrics={"Agents choosing 7": outputs.count(7)})
+outputs_by_round = [[4, 4, 7], [7, 4, 7], [7, 7, 7]]
+viewer = LiveViewer(rounds=3, track_output=7)
+viewer.watch(outputs_by_round)
 ```
 
-Use a fresh save path. Keep the agent order fixed across rounds. Custom outputs show a count of distinct choices and each agent's history. The message map uses the bundled relay's specific routing rule. For distributed Python code, create the viewer only on worker 0.
+The viewer counts 1, 2, then 3 agents. You can also pass a generator that yields each round as it finishes. Add `save="runs/my-test-01.html"` to `LiveViewer` to keep a copy at a fresh path. Without `track_output`, custom runs show the number of distinct choices.
+
+If you already use `TraceSession`, pass `viewer=view` inside a `with LiveViewer() as view:` block. Each `session.step(...)` sends the outputs automatically. For distributed Python code, create the viewer only on worker 0.
 
 ## Trace another model
 

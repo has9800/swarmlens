@@ -21,16 +21,20 @@ function showPhase(name) {
   $("population").textContent = fmt(n);
   $("decisions").textContent = fmt(rows.length * n);
   $("legend").hidden = !relay();
+  $("relayNote").hidden = !relay();
   $("flow").classList.toggle("bars", !relay());
   if (relay()) {
+    $("mapTitle").textContent = "Message flow";
     drawFlow(n, total, rows, value, select);
   } else {
-    $("mapTitle").textContent = "Distinct outputs by round";
+    const target = rows[0].tracked_output;
+    $("mapTitle").textContent = target === undefined ? "Distinct outputs by round" : "Agents choosing " + target;
     $("graphLabel").textContent = "Select a round to inspect";
-    const max = Math.max(...rows.map((row) => row.observed));
+    const max = target === undefined ? Math.max(...rows.map((row) => row.observed)) : n;
     $("flow").style.minWidth = Math.max(270, total * 26) + "px";
     $("flow").replaceChildren(...Array.from({ length: total }, (_, i) => {
-      const b = button(pad(i + 1), () => select(i + 1), "round", "Round " + (i + 1));
+      const label = "Round " + (i + 1) + (rows[i] ? " · " + fmt(rows[i].observed) : " pending");
+      const b = button(pad(i + 1), () => select(i + 1), "round", label);
       b.disabled = i >= rows.length;
       b.style.setProperty("--height", 80 * (rows[i]?.observed || 0) / max + "%");
       return b;
@@ -41,14 +45,16 @@ function showPhase(name) {
 
 function inspect() {
   const row = rows[round - 1], n = row.agents;
+  const target = relay() ? 1 : row.tracked_output;
+  const tracking = target !== undefined;
   $("follow").hidden = done || following;
   $("roundTitle").textContent = "Round " + pad(round);
   $("prev").disabled = round === 1;
   $("next").disabled = round === rows.length;
   document.querySelectorAll(".round").forEach((b, i) => pressed(b, i === round - 1));
   $("active").textContent = fmt(row.observed);
-  $("rate").textContent = relay() ? pct(row.observed / n) : "";
-  $("count").textContent = relay() ? "Agents sending a 1" : "Distinct output IDs";
+  $("rate").textContent = tracking ? pct(row.observed / n) : "";
+  $("count").textContent = relay() ? "Agents sending a 1" : tracking ? "Agents choosing " + target : "Distinct output IDs";
   $("metrics").replaceChildren();
   $("metrics").hidden = !Object.keys(row.metrics).length;
   for (const [label, x] of Object.entries(row.metrics)) {
@@ -62,12 +68,12 @@ function inspect() {
   }
   const group = Math.floor(agent / 100);
   $("groupName").textContent = "Group " + pad(group);
-  $("key").textContent = relay() ? "Darker groups have more agents sending 1." : "Darker groups have more distinct outputs.";
+  $("key").textContent = tracking ? "Darker groups have more agents choosing " + target + "." : "Darker groups have more distinct outputs.";
   $("groups").replaceChildren();
   for (let i = 0; i < n; i += 100) {
     const part = row.values.slice(i, i + 100);
-    const count = relay() ? part.reduce((a, b) => a + b, 0) : new Set(part).size;
-    const label = "Group " + i / 100 + " · " + count + (relay() ? " active" : " distinct outputs");
+    const count = tracking ? part.filter(x => x === target).length : new Set(part).size;
+    const label = "Group " + i / 100 + " · " + count + (tracking ? " choosing " + target : " distinct outputs");
     const b = button("", () => select(round, i), "group", label);
     b.style.background = "rgba(43,85,213," + (0.08 + 0.92 * Math.sqrt(count / part.length)) + ")";
     $("groups").append(pressed(b, group === i / 100));
@@ -77,7 +83,7 @@ function inspect() {
   $("tiles").replaceChildren();
   for (let i = start; i < end; i++) {
     const output = row.values[i], label = aid(i) + " · Output " + output;
-    const b = button(pad(i % 100), () => select(round, i), relay() && output ? "on" : "", label);
+    const b = button(pad(i % 100), () => select(round, i), output === target ? "on" : "", label);
     $("tiles").append(pressed(b, i === agent));
   }
   $("agentTitle").textContent = aid(agent) + " · Output " + row.values[agent];

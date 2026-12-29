@@ -3,6 +3,7 @@
 import os
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 from playwright.sync_api import expect, sync_playwright
@@ -31,6 +32,7 @@ def main():
             for r in range(1, 4):
                 publish(view, r)
                 expect(page.locator(".round:enabled")).to_have_count(r)
+            expect(page.locator("#relayNote")).to_be_visible()
             page.locator(".round").nth(1).click()
             page.locator("#agentId").fill("1701")
             page.locator("#agentId").press("Enter")
@@ -54,6 +56,18 @@ def main():
         page.locator("#report").click()
         page.locator("#source").click()
         expect(page.locator("#traceId")).to_have_text("R02-A01701")
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "choices.html"
+            viewer = LiveViewer(rounds=3, track_output=7, open_browser=False, save=path)
+            viewer.watch([[4, 4, 7], [7, 4, 7], [7, 7, 7]])
+            page.goto(path.as_uri())
+            expect(page.locator("#relayNote")).to_be_hidden()
+            expect(page.locator("#mapTitle")).to_have_text("Agents choosing 7")
+            for i in range(3):
+                page.locator(".round").nth(i).click()
+                expect(page.locator("#active")).to_have_text(str(i + 1))
+                expect(page.locator("#tiles .on")).to_have_count(i + 1)
+            expect(page.locator("#actions button")).to_have_count(0)
         assert not errors, errors
         browser.close()
     print("Live updates, selection, follow, mobile layout and report handoff passed.")

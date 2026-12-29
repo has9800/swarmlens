@@ -560,7 +560,7 @@ $("description").textContent = relay
     ? "Control run with no injected signal."
     : "Follow one signal from agent " +
       padded(m.experiment.pulse, 5) +
-      " in round 2 through a trained relay network."
+      " in round 2. Two recipients per sender explain the early doubling in this demo. Real swarms may behave differently."
   : "Explore recorded activations and message links from a custom model.";
 $("backend").textContent =
   m.world +

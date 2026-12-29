@@ -27,6 +27,56 @@ def get(view, path):
         conn.close()
 
 
+def test_watch_counts_a_choice_as_the_test_runs(tmp_path):
+    path = tmp_path / "choices.html"
+    viewer = LiveViewer(rounds=3, track_output=7, save=path, open_browser=False)
+
+    def run_test():
+        yield [4, 4, 7]
+        # The first round must reach the viewer before we calculate the second.
+        state = json.loads(get(viewer, viewer.prefix + "updates/0")[1])
+        assert state["frames"][0]["observed"] == 1 and not state["done"]
+        yield [7, 4, 7]
+        yield [7, 7, 7]
+
+    viewer.watch(run_test())
+    saved = path.read_text(encoding="utf8")
+    frames = json.loads(re.search(r'id="record">(.*?)</script>', saved, re.DOTALL)[1])["frames"]
+    assert [frame["observed"] for frame in frames] == [1, 2, 3]
+    assert all(frame["tracked_output"] == 7 and frame["rounds"] == 3 for frame in frames)
+    assert frames[1]["values"] == [7, 4, 7]
+
+
+def test_record_round_tracks_zero_and_accepts_metrics():
+    with LiveViewer(rounds=2, track_output=0, open_browser=False) as viewer:
+        viewer.record_round([7, 7])
+        viewer.record_round([0, 7], metrics={"Time": "5 ms"})
+        frames = viewer.snapshot(0, False)["frames"]
+        assert [frame["observed"] for frame in frames] == [0, 1]
+        assert frames[1]["metrics"] == {"Time": "5 ms"}
+
+
+@pytest.mark.parametrize("count", [1, 3])
+def test_watch_reports_wrong_number_of_rounds(count, tmp_path):
+    path = tmp_path / "choices.html"
+    viewer = LiveViewer(rounds=2, open_browser=False, save=path)
+    with pytest.raises(ValueError, match="Expected 2 rounds"):
+        viewer.watch([[4, 7]] * count)
+    assert not path.exists()
+
+
+def test_viewer_explains_invalid_setup():
+    with pytest.raises(ValueError, match="rounds"):
+        LiveViewer(rounds=0)
+    with pytest.raises(ValueError, match="track_output"):
+        LiveViewer(track_output="7")
+    with pytest.raises(RuntimeError, match="with LiveViewer"):
+        LiveViewer(rounds=3).record_round([4, 4, 7])
+    viewer = LiveViewer(rounds=3, open_browser=False)
+    with viewer, pytest.raises(ValueError, match="expects 3 rounds"):
+        viewer.log([4, 4, 7], rounds=2)
+
+
 def test_tab_and_report_lifetime(tmp_path, monkeypatch):
     opened = []
     ready = threading.Event()

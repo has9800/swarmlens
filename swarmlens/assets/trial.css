@@ -218,6 +218,15 @@ nav button[aria-current="true"]::after {
   font-weight: bold;
   color: var(--muted);
 }
+.relay-note {
+  margin: 12px 2px 0;
+  color: #455871;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.relay-note strong {
+  color: var(--ink);
+}
 .hero {
   background: var(--navy);
   color: white;

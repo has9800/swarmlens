@@ -31,6 +31,12 @@ def stylesheet(name):
 
 def relay_template(name):
     template = (ASSETS / f"{name}.html").read_text(encoding="utf8")
+    template = template.replace(
+        "__RELAY_NOTE__",
+        "<strong>In this demo,</strong> each sender passes the 1 to two agents. "
+        "That’s why the number of senders doubles at first. "
+        "In real swarms, a message can spread unevenly or die out.",
+    )
     script = "\n".join((ASSETS / f"{stem}.js").read_text(encoding="utf8") for stem in ("flow", name))
     return template.replace("__TRIAL_STYLE__", stylesheet("trial.css")).replace(
         "__TRIAL_SCRIPT__", script

@@ -26,6 +26,8 @@ with sync_playwright() as p:
             return [...document.fonts].some(f => f.family.includes('Source Sans 3') && f.status === 'loaded');
         }""")
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        assert page.locator(".relay-note").is_visible()
+        assert "real swarms" in page.locator(".relay-note").inner_text().lower()
         print(
             width,
             "Overflow",
